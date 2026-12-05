@@ -465,6 +465,11 @@
       messages: [],
     };
 
+    if (rule.held) {
+      result.status = "held";
+      result.messages.push(rule.notes_ar);
+      return decorate(result);
+    }
     if (rule.no_auto) {
       result.status = "no_auto";
       result.messages.push("دواء عالي الخطورة: لا تُحسب جرعته تلقائيًا. راجع البروتوكول والمختص.");
