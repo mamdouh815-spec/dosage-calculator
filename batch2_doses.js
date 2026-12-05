@@ -9,7 +9,8 @@
     age_bands: [], weight_bands: [], conc_mg_ml: null, forms: ["SOLID"], route_keywords: [],
     high_alert: false, no_auto: false, adult_only: true, added: true
   };
-  const add = (key, o) => { D.doseRules[key] = [Object.assign({ ingredient: key }, base, o)]; };
+  const HOLD_MSG = "جرعة هذا الدواء قيد المراجعة ولا تُعرض حاليًا. المعلومات الأخرى (الاستخدام والتداخلات) متاحة. راجع النشرة الرسمية أو الصيدلي.";
+  const add = (key, o) => { const h = Object.assign({}, o, { held_notes_ar: o.notes_ar, held_source: o.source, notes_ar: HOLD_MSG, source: "" }); D.doseRules[key] = [Object.assign({ ingredient: key }, base, h, { no_auto: true, held: true, added: false })]; };
   const NOTE = "جرعة مضافة وتحتاج مراجعة صيدلي أو طبيب. ";
   add("BETAHISTINE", {adult_dose:16, doses_per_day:3, frequency_ar:"3 مرات يوميًا", max_single:16, max_daily:48, adult_doses_per_day:3, adult_max_daily:48, notes_ar: NOTE + "المدى المعتاد 8 إلى 16 ملغ ثلاث مرات يوميًا مع الطعام، بحد أقصى 48 ملغ يوميًا.", source:"https://www.medicines.org.uk/emc/"});
   add("VALACICLOVIR", {adult_dose:500, doses_per_day:2, frequency_ar:"مرتين يوميًا", max_single:1000, max_daily:3000, adult_doses_per_day:2, adult_max_daily:3000, notes_ar: NOTE + "تختلف حسب الحالة: الهربس التناسلي 500 ملغ مرتين يوميًا، الحزام الناري 1000 ملغ 3 مرات يوميًا لمدة 7 أيام، الهربس الشفوي 2000 ملغ مرتين في يوم واحد. تُعدل الجرعة في القصور الكلوي.", source:"https://api.fda.gov/drug/label.json?search=openfda.generic_name:%22valacyclovir%22&limit=1"});
