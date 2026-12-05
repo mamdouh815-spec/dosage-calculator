@@ -216,7 +216,12 @@ function renderSearch(){
  $("meta").textContent=S.q?`${r.total} نتيجة${r.total>r.results.length?" (أول "+r.results.length+")":""}`:"ابدأ بكتابة اسم الدواء أو المادة الفعالة";
  if(!S.q){const rec=store.get("dc.recent",[]).map(c=>byCode.get(c)).filter(Boolean);
   $("results").innerHTML=rec.length?'<div class="meta">آخر ما بحثت عنه</div>'+rec.map(itemHtml).join(""):'<div class="empty"><div class="big">💊</div>اكتب اسم الدواء بالعربي أو الإنجليزي.<br>مثال: بنادول، paracetamol، أموكسيسيلين</div>';return}
- $("results").innerHTML=r.results.length?r.results.map(itemHtml).join(""):'<div class="empty">لا توجد نتائج. جرّب جزءًا من الاسم.</div>'}
+ $("results").innerHTML=r.results.length?r.results.map(itemHtml).join(""):'<div class="empty">لا توجد نتيجة مطابقة. لن يتم اختيار دواء تلقائيًا.</div>'+didYouMean(S.q)}
+function lev(a,b){const m=a.length,n=b.length;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function didYouMean(q){const t=C.normalizeSearch(q).replace(/ /g,"");if(t.length<3)return"";const seen=new Map();for(const m of D.medicines){for(const nm of [m.brand,m.ingredient_display]){const k=C.normalizeSearch(nm||"").replace(/ /g,"");if(!k||seen.has(k))continue;const d=lev(t,k.slice(0,Math.max(t.length,3)+1));const d2=lev(t,k);const dd=Math.min(d,d2);if(dd<=2)seen.set(k,{nm,dd})}}
+ const top=[...seen.values()].sort((a,b)=>a.dd-b.dd).slice(0,5);if(!top.length)return"";
+ return '<div class="meta">هل تقصد؟ (اضغط للبحث)</div>'+top.map(x=>`<button class="link dym" data-q="${esc(x.nm)}" style="display:block;margin:6px 16px;font-size:16px">${esc(x.nm)}</button>`).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest(".dym");if(b){S.q=b.dataset.q;$("q").value=S.q;renderSearch()}});
 $("results").onclick=e=>{const b=e.target.closest(".item");if(b)openSheet(b.dataset.code)};
 // sheet
 const ST={need_weight:["info","أدخل وزن المريض","أو أدخل العمر ليُقدَّر الوزن."],need_age:["info","أدخل عمر المريض","هذه الجرعة تُحدد حسب العمر."],need_conc:["info","تركيز العبوة غير محدد","أدخل التركيز بالملغ لكل مل أدناه."],age_limit:["danger","غير مناسب لهذا العمر","راجع الحد الأدنى للعمر أو اختر بديلًا."],weight_limit:["danger","الوزن أقل من الحد الأدنى","راجع الطبيب أو الصيدلي."],no_auto:["danger","دواء عالي الخطورة","لا تُحسب جرعته تلقائيًا. راجع البروتوكول والمختص."],no_rule:["info","لا توجد قاعدة جرعة لهذا الدواء","يمكنك إضافته للقائمة لفحص التداخلات فقط."],non_systemic:["info","شكل غير فموي","لا تُحسب جرعة جهازية لهذا الشكل."]};
@@ -226,18 +231,19 @@ function openSheet(code){const m=byCode.get(code);if(!m)return;S.cur=m;S.open=tr
 function closeSheet(){S.open=false;$("sheet").classList.remove("open");if(S.view==="search")renderSearch()}
 window.addEventListener("popstate",()=>{if(S.open)closeSheet()});
 $("sh-back").onclick=()=>{if(S.open){history.back()}};
-function renderSheet(){const m=S.cur;if(!m)return;const r=C.calculate(m,patient(),S.ov[m.code]);
+function renderSheet(){try{renderSheetInner()}catch(e){console.error(e);$("sh-body").innerHTML=`<div class="alert danger"><b>تعذر عرض هذا الدواء</b>حدث خطأ؛ لا تعتمد على أي جرعة معروضة. أبلغ المطوّر.</div>`}}
+function renderSheetInner(){const m=S.cur;if(!m)return;const r=C.calculate(m,patient(),S.ov[m.code]);
  $("sh-title").textContent=m.brand||m.description;
  let h=`<div class="card hd"><div class="n ltr">${esc(m.description)}</div><div class="ing ltr">${esc(m.ingredient_display)}</div><div class="ar">${esc((m.ingredients||[]).map(C.arName).join(" + "))}</div></div>`;
- const usg=[];{const seen=new Set();for(const ing of (m.ingredients||[])){let u=(globalThis.__DOSAGE_USAGE__||{})[ing];if(!u){const rl=(D.doseRules[ing]||[])[0];u=rl&&rl.usage_ar}if(u&&!seen.has(u)){seen.add(u);const nm=C.arName(ing);us.push((m.ingredients.length>1&&nm?`<b>${esc(nm)}:</b> `:"")+esc(u))}}}
+ const usg=[];{const seen=new Set();for(const ing of (m.ingredients||[])){let u=(globalThis.__DOSAGE_USAGE__||{})[ing];if(!u){const rl=(D.doseRules[ing]||[])[0];u=rl&&rl.usage_ar}if(u&&!seen.has(u)){seen.add(u);const nm=C.arName(ing);usg.push((m.ingredients.length>1&&nm?`<b>${esc(nm)}:</b> `:"")+esc(u))}}}
  if(usg.length)h+=`<div class="card"><div class="sec-h">الاستخدام</div>${usg.map(x=>`<div class="note">${x}</div>`).join("")}</div>`;
- const has=r.dose!=null&&["ok","adult"].includes(r.status);
+ const pt0=patient(),noPt=pt0.weight==null&&pt0.ageMonths==null,liqNoPt=m.form==="LIQUID"&&noPt;const has=!liqNoPt&&r.dose!=null&&["ok","adult"].includes(r.status);
  if(r.rule&&r.rule.added)h+=`<div class="alert added"><b>جرعة مضافة، تحتاج مراجعة</b>أُضيفت من ملصق FDA ولم يراجعها صيدلي بعد. لا تعتمد عليها قبل المراجعة.</div>`;
  if(has){const vol=r.volumeText!=="—"?["الحجم",r.volumeText]:["الوحدات",r.unitsText];
   h+=`<div class="card"><div class="big"><div><div class="k">الجرعة</div><div class="v ltr">${esc(r.doseText)}</div></div><div><div class="k">${vol[0]}</div><div class="v ltr">${esc(vol[1])}</div></div></div>
   <div class="sub"><div><div class="k">التكرار</div><div class="v">${esc(r.frequencyAr||"—")}</div></div><div><div class="k">الحد اليومي</div><div class="v ltr">${esc(r.maxDaily!=null?fmt(r.maxDaily)+" "+r.unit:r.dailyText)}</div></div><div><div class="k">الوزن المستخدم</div><div class="v ltr">${r.weight!=null?fmt(r.weight)+" kg":"—"}${r.weightSource==="estimated"?" (تقدير)":""}</div></div><div><div class="k">الأساس</div><div class="v">${r.isAdult?"جرعة بالغ":"حسب الوزن/العمر"}</div></div></div></div>`;
   if(r.cappedSingle||r.cappedDaily)h+=`<div class="alert warn"><b>طُبّق الحد الأقصى</b>الجرعة محدودة بالسقف الآمن.</div>`}
- else{const s=ST[r.status]||["info","تنبيه",""];h+=`<div class="alert ${s[0]}"><b>${s[1]}</b>${s[2]}</div>`}
+ else if(liqNoPt){h+=`<div class="alert info"><b>أدخل عمر أو وزن المريض</b>هذا دواء سائل (شراب/قطرة) وجرعته تختلف بين الأطفال والبالغين، فلا تُعرض جرعة قبل تحديد المريض.</div>`}else{const s=ST[r.status]||["info","تنبيه",""];h+=`<div class="alert ${s[0]}"><b>${s[1]}</b>${s[2]}</div>`}
  const showConc=r.rule&&!r.isCombination&&["ok","adult","need_conc","need_weight","need_age"].includes(r.status)&&m.form==="LIQUID";
  if(showConc){const cv=S.ov[m.code]!=null?S.ov[m.code]:(r.concentration!=null?r.concentration:"");
   const src={label:"من وصف العبوة",standard:"تركيز قياسي، تأكد من العبوة",inferred:"مستنتج، تأكد من العبوة",user:"أدخلته أنت",none:"غير محدد"}[S.ov[m.code]!=null?"user":r.concentrationSource]||"";
