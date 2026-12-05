@@ -106,6 +106,16 @@ nav button.on{color:var(--pri);font-weight:600}
 .sumb.ok{background:var(--grn2);color:var(--grn)}.sumb.bad{background:var(--red2);color:var(--red)}.sumb.mid{background:var(--amb2);color:var(--amb)}
 .disc{font-size:12px;color:var(--mut);text-align:center;padding:14px 20px;line-height:1.6}
 #toast{position:fixed;bottom:calc(80px + var(--sab));left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+#scanbtn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}
+#scanbtn svg{width:22px;height:22px}
+#scanner{position:fixed;inset:0;background:#000;z-index:40;display:none;flex-direction:column;max-width:640px;margin:0 auto}
+#scanner.open{display:flex}
+.sc-top{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--sat)) 12px 8px;color:#fff;background:#111}
+.sc-top button{border:0;background:#333;color:#fff;width:40px;height:40px;border-radius:20px;font-size:20px}
+.sc-top div{flex:1;font-weight:600;text-align:center}
+#sc-view{flex:1;overflow:hidden;background:#000}
+#sc-view video{width:100%;height:100%;object-fit:cover}
+.sc-msg{color:#fff;text-align:center;padding:12px 16px calc(14px + var(--sab));font-size:15px;background:#111}
 #toast.on{opacity:1}
 </style>
 </head>
@@ -117,7 +127,7 @@ nav button.on{color:var(--pri);font-weight:600}
     <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ابحث عن دواء (عربي أو English)">
     <button class="x" id="qx" aria-label="مسح">×</button>
   </div>
-  <div class="pbar"><button class="pchip" id="pchip"><b id="psum1">أدخل بيانات المريض</b><span id="psum2"></span><span class="arrow">▾</span></button></div>
+  <div class="pbar"><button class="pchip" id="pchip"><b id="psum1">أدخل بيانات المريض</b><span id="psum2"></span><span class="arrow">▾</span></button><button id="scanbtn" aria-label="مسح باركود الدواء"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M4 9v6M8 9v6M11 9v6M14 9v6M17 9v6M20 9v6"/></svg></button></div>
   <div class="pform" id="pform">
     <div class="pgrid">
       <div><label for="w">الوزن (كجم)</label><input id="w" type="number" inputmode="decimal" placeholder="20" min="0.3" max="250" step="0.1"></div>
@@ -151,9 +161,14 @@ nav button.on{color:var(--pri);font-weight:600}
 </nav>
 </div>
 <div id="sheet"><div class="sh-top"><button id="sh-back" aria-label="رجوع">›</button><div id="sh-title"></div></div><div class="sh-body" id="sh-body"></div><div class="sh-act"><button class="btn sec" id="sh-copy">نسخ</button><button class="btn" id="sh-add">إضافة للقائمة</button></div></div>
+<div id="scanner"><div class="sc-top"><button id="sc-close" aria-label="إغلاق">×</button><div>امسح باركود العبوة</div><span style="width:40px"></span></div><div id="sc-view"></div><div class="sc-msg" id="sc-msg">وجّه الكاميرا نحو الباركود</div></div>
 <div id="toast"></div>
+<script src="html5-qrcode.min.js"></script>
 <script src="data.js"></script>
+<script src="barcodes.js"></script>
+<script src="usage_data.js"></script>
 <script src="extra_doses.js"></script>
+<script src="chronic_doses.js"></script>
 <script src="core.js"></script>
 <script>
 (function(){
@@ -213,6 +228,8 @@ $("sh-back").onclick=()=>{if(S.open){history.back()}};
 function renderSheet(){const m=S.cur;if(!m)return;const r=C.calculate(m,patient(),S.ov[m.code]);
  $("sh-title").textContent=m.brand||m.description;
  let h=`<div class="card hd"><div class="n ltr">${esc(m.description)}</div><div class="ing ltr">${esc(m.ingredient_display)}</div><div class="ar">${esc((m.ingredients||[]).map(C.arName).join(" + "))}</div></div>`;
+ const usg=[];{const seen=new Set();for(const ing of (m.ingredients||[])){let u=(globalThis.__DOSAGE_USAGE__||{})[ing];if(!u){const rl=(D.doseRules[ing]||[])[0];u=rl&&rl.usage_ar}if(u&&!seen.has(u)){seen.add(u);const nm=C.arName(ing);us.push((m.ingredients.length>1&&nm?`<b>${esc(nm)}:</b> `:"")+esc(u))}}}
+ if(usg.length)h+=`<div class="card"><div class="sec-h">الاستخدام</div>${usg.map(x=>`<div class="note">${x}</div>`).join("")}</div>`;
  const has=r.dose!=null&&["ok","adult"].includes(r.status);
  if(r.rule&&r.rule.added)h+=`<div class="alert added"><b>جرعة مضافة، تحتاج مراجعة</b>أُضيفت من ملصق FDA ولم يراجعها صيدلي بعد. لا تعتمد عليها قبل المراجعة.</div>`;
  if(has){const vol=r.volumeText!=="—"?["الحجم",r.volumeText]:["الوحدات",r.unitsText];
@@ -264,6 +281,22 @@ function renderBadges(){const n=S.list.length;$("b-list").hidden=!n;$("b-list").
 function go(v){S.view=v;["search","list","ddi"].forEach(x=>{$("v-"+x).classList.toggle("on",x===v);$("n-"+x).classList.toggle("on",x===v)});
  if(v==="search")renderSearch();if(v==="list")renderList();if(v==="ddi")renderDdi();$("main").scrollTop=0}
 $("n-search").onclick=()=>go("search");$("n-list").onclick=()=>go("list");$("n-ddi").onclick=()=>go("ddi");
+// barcode scanner
+const BC=globalThis.__DOSAGE_BARCODES__||{};let qr=null;
+function stopScan(){if(qr){try{qr.stop().then(()=>{try{qr.clear()}catch(e){}}).catch(()=>{})}catch(e){}}$("scanner").classList.remove("open")}
+function onScan(txt){const raw=String(txt||"").replace(/[^0-9A-Za-z]/g,"");const norm=raw.replace(/^0+(?=[0-9])/,"");const hit=BC[raw]||BC[norm];stopScan();
+ if(hit&&byCode.has(hit)){openSheet(hit);return}
+ toast(raw?("باركود غير مسجل بعد: "+raw):"تعذرت قراءة الباركود")}
+$("scanbtn").onclick=async()=>{
+ if(typeof Html5Qrcode==="undefined"){toast("ماسح الباركود غير متوفر");return}
+ $("scanner").classList.add("open");$("sc-msg").textContent="وجّه الكاميرا نحو الباركود";
+ try{
+  if(!qr)qr=new Html5Qrcode("sc-view");
+  const fmts=[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX];
+  await qr.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*0.75);return{width:s,height:Math.floor(s*0.55)}},formatsToSupport:fmts},t=>onScan(t),()=>{});
+ }catch(e){$("sc-msg").textContent="تعذر فتح الكاميرا. اسمح بالوصول للكاميرا ثم أعد المحاولة."}
+};
+$("sc-close").onclick=stopScan;
 renderPatient();renderSearch();renderBadges();
 if(!(S.w||S.y||S.mo))$("pform").classList.add("open");
 })();
