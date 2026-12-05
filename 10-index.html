@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="جرعات">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>حاسبة الجرعات</title>
+<style>
+:root{--bg:#f2f4f7;--card:#fff;--ink:#101828;--mut:#667085;--line:#e4e7ec;--pri:#0f766e;--pri2:#ccfbf1;--red:#b42318;--red2:#fee4e2;--amb:#b54708;--amb2:#fef0c7;--grn:#067647;--grn2:#d1fadf;--blue2:#e0eaff;--sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:-apple-system,"SF Arabic","SF Pro Text",system-ui,"Segoe UI",Tahoma,sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+body{overscroll-behavior-y:none}
+button,input,select{font:inherit;color:inherit}
+.ltr{direction:ltr;unicode-bidi:isolate;text-align:left}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:640px;margin:0 auto;background:var(--bg)}
+header{padding:calc(10px + var(--sat)) 14px 10px;background:var(--pri);color:#fff}
+.search{position:relative}
+.search input{width:100%;height:48px;border:0;border-radius:14px;padding:0 44px 0 40px;font-size:17px;background:#fff;color:var(--ink);outline:0}
+.search svg{position:absolute;right:13px;top:13px;width:22px;height:22px;color:var(--mut)}
+.search .x{position:absolute;left:6px;top:6px;width:36px;height:36px;border:0;background:none;font-size:24px;color:var(--mut);display:none}
+.pbar{margin-top:10px;display:flex;gap:8px;align-items:center}
+.pchip{flex:1;display:flex;gap:10px;align-items:center;background:rgba(255,255,255,.16);border:0;border-radius:12px;padding:9px 12px;color:#fff;text-align:right;min-height:44px}
+.pchip b{font-size:15px}.pchip span{font-size:13px;opacity:.9}
+.pchip .arrow{margin-right:auto;opacity:.8}
+.pform{display:none;margin-top:8px;background:#fff;color:var(--ink);border-radius:14px;padding:12px}
+.pform.open{display:block}
+.pgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.pgrid label{font-size:12px;color:var(--mut);display:block;margin-bottom:3px}
+.pgrid input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:18px;text-align:center;background:#fafafa}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;height:42px;border-radius:10px;border:1px solid var(--line);background:#fafafa;font-size:15px}
+.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.hint{font-size:12px;color:var(--mut);margin-top:8px;line-height:1.5}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 20px}
+.view{display:none}.view.on{display:block}
+.meta{font-size:13px;color:var(--mut);margin:2px 4px 8px}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:0 2px 8px}
+.fchip{flex:none;height:34px;padding:0 13px;border-radius:17px;border:1px solid var(--line);background:#fff;font-size:14px}
+.fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.item{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;width:100%;border:0;text-align:right;min-height:64px}
+.item:active{background:#eef2f6}
+.item .t{flex:1;min-width:0}
+.item .n{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{font-size:13px;color:var(--mut);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{flex:none;font-size:11px;padding:3px 8px;border-radius:8px;background:var(--blue2);color:#273a8a}
+.tag.RX{background:var(--amb2);color:var(--amb)}.tag.SUPP{background:var(--grn2);color:var(--grn)}
+.empty{text-align:center;color:var(--mut);padding:50px 20px;line-height:1.8}
+.empty .big{font-size:40px}
+nav{display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav button{flex:1;border:0;background:none;padding:8px 0 6px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;position:relative;min-height:54px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--pri);font-weight:600}
+.badge{position:absolute;top:3px;margin-right:22px;min-width:18px;height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;line-height:18px;padding:0 5px}
+.badge.g{background:var(--pri)}
+/* sheet */
+#sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column;max-width:640px;margin:0 auto}
+#sheet.open{display:flex}
+.sh-top{display:flex;align-items:center;gap:8px;padding:calc(8px + var(--sat)) 10px 8px;background:#fff;border-bottom:1px solid var(--line)}
+.sh-top button{border:0;background:var(--bg);width:40px;height:40px;border-radius:20px;font-size:20px}
+.sh-top div{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sh-body{flex:1;overflow-y:auto;padding:12px 12px 100px}
+.sh-act{position:absolute;bottom:0;left:0;right:0;padding:10px 12px calc(10px + var(--sab));background:#fff;border-top:1px solid var(--line);display:flex;gap:8px}
+.btn{flex:1;height:50px;border-radius:14px;border:0;font-size:17px;font-weight:600;background:var(--pri);color:#fff}
+.btn.sec{flex:none;width:92px;background:var(--bg);color:var(--ink);font-weight:500;font-size:15px}
+.btn:disabled{opacity:.4}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+.hd .n{font-weight:700;font-size:18px;line-height:1.35}
+.hd .ing{margin-top:6px;font-size:14px;color:var(--pri);font-weight:600}
+.hd .ar{font-size:14px;color:var(--mut);margin-top:2px}
+.big{display:flex;gap:10px}
+.big>div{flex:1;background:var(--pri2);border-radius:14px;padding:12px;text-align:center}
+.big .k{font-size:12px;color:#115e59}.big .v{font-size:26px;font-weight:700;margin-top:2px;color:#134e4a}
+.sub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.sub>div{background:var(--bg);border-radius:12px;padding:9px 12px}
+.sub .k{font-size:12px;color:var(--mut)}.sub .v{font-size:15px;font-weight:600;margin-top:2px}
+.alert{border-radius:14px;padding:12px 14px;margin-bottom:10px;line-height:1.6;font-size:15px}
+.alert b{display:block;margin-bottom:2px}
+.alert.danger{background:var(--red2);color:var(--red)}.alert.info{background:var(--blue2);color:#273a8a}.alert.warn{background:var(--amb2);color:var(--amb)}
+.alert.added{background:#fff4d6;color:#7a4b00;border:1px dashed #d99a00}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:13px;padding:5px 10px;border-radius:10px;font-weight:600}
+.chip.contraindicated{background:var(--red);color:#fff}.chip.major{background:var(--red2);color:var(--red)}
+.chip.moderate{background:var(--amb2);color:var(--amb)}.chip.minor{background:#eef2f6;color:#475467}.chip.duplicate{background:var(--blue2);color:#273a8a}
+.sec-h{font-weight:700;margin:2px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.link{border:0;background:none;color:var(--pri);font-size:14px;font-weight:600;padding:6px}
+.note{font-size:14px;line-height:1.65;padding:8px 0;border-top:1px solid var(--line)}.note:first-child{border-top:0}
+.conc{display:flex;gap:8px;align-items:center;margin-top:8px}
+.conc input{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:17px;text-align:center}
+.conc button{flex:none;height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--ink);color:#fff}
+.hit{background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px;border-right:5px solid var(--line)}
+.hit.contraindicated{border-color:var(--red)}.hit.major{border-color:#f04438}.hit.moderate{border-color:#f79009}.hit.minor{border-color:#98a2b3}.hit.duplicate{border-color:#528bff}
+.hit .tt{font-weight:700;font-size:15px}.hit .pair{font-size:13px;color:var(--mut);margin:3px 0 6px}
+.hit p{margin:4px 0;font-size:14px;line-height:1.6}
+.lrow{background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.lrow .t{flex:1;min-width:0}.lrow .n{font-weight:600;font-size:15px}.lrow .d{font-size:14px;margin-top:3px;color:var(--pri);font-weight:600}
+.lrow .d.bad{color:var(--red)}
+.lrow .rm{border:0;background:var(--bg);width:36px;height:36px;border-radius:18px;font-size:18px;color:var(--mut)}
+.sumb{border-radius:14px;padding:12px 14px;margin-bottom:10px;font-weight:600}
+.sumb.ok{background:var(--grn2);color:var(--grn)}.sumb.bad{background:var(--red2);color:var(--red)}.sumb.mid{background:var(--amb2);color:var(--amb)}
+.disc{font-size:12px;color:var(--mut);text-align:center;padding:14px 20px;line-height:1.6}
+#toast{position:fixed;bottom:calc(80px + var(--sab));left:50%;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 18px;border-radius:20px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:50}
+#scanbtn{flex:none;width:44px;height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.16);color:#fff;display:flex;align-items:center;justify-content:center}
+#scanbtn svg{width:22px;height:22px}
+#scanner{position:fixed;inset:0;background:#000;z-index:40;display:none;flex-direction:column;max-width:640px;margin:0 auto}
+#scanner.open{display:flex}
+.sc-top{display:flex;align-items:center;gap:10px;padding:calc(8px + var(--sat)) 12px 8px;color:#fff;background:#111}
+.sc-top button{border:0;background:#333;color:#fff;width:40px;height:40px;border-radius:20px;font-size:20px}
+.sc-top div{flex:1;font-weight:600;text-align:center}
+#sc-view{flex:1;overflow:hidden;background:#000}
+#sc-view video{width:100%;height:100%;object-fit:cover}
+.sc-msg{color:#fff;text-align:center;padding:12px 16px calc(14px + var(--sab));font-size:15px;background:#111}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <div class="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+    <input id="q" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="ابحث عن دواء (عربي أو English)">
+    <button class="x" id="qx" aria-label="مسح">×</button>
+  </div>
+  <div class="pbar"><button class="pchip" id="pchip"><b id="psum1">أدخل بيانات المريض</b><span id="psum2"></span><span class="arrow">▾</span></button><button id="scanbtn" aria-label="مسح باركود الدواء"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M4 9v6M8 9v6M11 9v6M14 9v6M17 9v6M20 9v6"/></svg></button></div>
+  <div class="pform" id="pform">
+    <div class="pgrid">
+      <div><label for="w">الوزن (كجم)</label><input id="w" type="number" inputmode="decimal" placeholder="20" min="0.3" max="250" step="0.1"></div>
+      <div><label for="y">العمر (سنة)</label><input id="y" type="number" inputmode="numeric" placeholder="5" min="0" max="120"></div>
+      <div><label for="mo">أشهر</label><input id="mo" type="number" inputmode="numeric" placeholder="0" min="0" max="11"></div>
+    </div>
+    <div class="seg"><button id="sx-m" class="on">ذكر</button><button id="sx-f">أنثى</button><button id="clr" style="flex:.6">تفريغ</button></div>
+    <div class="hint" id="phint">بدون وزن: يُقدَّر من العمر. الوزن الفعلي أدق دائمًا.</div>
+  </div>
+</header>
+<main id="main">
+  <section class="view on" id="v-search">
+    <div class="filters" id="filters">
+      <button class="fchip on" data-c="all">الكل</button><button class="fchip" data-c="OTC">بدون وصفة</button><button class="fchip" data-c="RX">بوصفة</button><button class="fchip" data-c="SUPP">مكملات</button>
+      <button class="fchip" data-f="liquid">شراب</button><button class="fchip" data-f="solid">أقراص</button>
+    </div>
+    <div class="meta" id="meta"></div>
+    <div id="results"></div>
+  </section>
+  <section class="view" id="v-list">
+    <div id="sumb"></div>
+    <div id="mylist"></div>
+  </section>
+  <section class="view" id="v-ddi"><div id="ddilist"></div></section>
+  <div class="disc">أداة مساعدة للمرجعية فقط، لا تغني عن الطبيب أو الصيدلي. تحقق من الجرعة والتركيز قبل الإعطاء.</div>
+</main>
+<nav>
+  <button id="n-search" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>بحث</button>
+  <button id="n-list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>القائمة<span class="badge g" id="b-list" hidden></span></button>
+  <button id="n-ddi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>التداخلات<span class="badge" id="b-ddi" hidden></span></button>
+</nav>
+</div>
+<div id="sheet"><div class="sh-top"><button id="sh-back" aria-label="رجوع">›</button><div id="sh-title"></div></div><div class="sh-body" id="sh-body"></div><div class="sh-act"><button class="btn sec" id="sh-copy">نسخ</button><button class="btn" id="sh-add">إضافة للقائمة</button></div></div>
+<div id="scanner"><div class="sc-top"><button id="sc-close" aria-label="إغلاق">×</button><div>امسح باركود العبوة</div><span style="width:40px"></span></div><div id="sc-view"></div><div class="sc-msg" id="sc-msg">وجّه الكاميرا نحو الباركود</div></div>
+<div id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="data.js"></script>
+<script src="data_fixes.js"></script>
+<script src="barcodes.js"></script>
+<script src="usage_data.js"></script>
+<script src="extra_doses.js"></script>
+<script src="chronic_doses.js"></script>
+<script src="batch2_doses.js"></script>
+<script src="core.js"></script>
+<script>
+(function(){
+"use strict";
+const C=globalThis.DosageCore,D=C.DATA,$=id=>document.getElementById(id);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=n=>{const v=Math.round(n*100)/100;return String(v)};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const S={cat:"all",form:"all",q:"",cur:null,sex:"male",w:"",y:"",mo:"",list:store.get("dc.list",[]),ov:store.get("dc.ov",{}),view:"search",open:false};
+const byCode=new Map(D.medicines.map(m=>[m.code,m]));
+S.list=S.list.filter(c=>byCode.has(c));
+const P=store.get("dc.patient",null);if(P){S.sex=P.sex||"male";S.w=P.w||"";S.y=P.y||"";S.mo=P.mo||""}
+function patient(){const w=parseFloat(S.w),y=parseInt(S.y),mo=parseInt(S.mo);
+ const has=!isNaN(y)||!isNaN(mo);const age=has?(isNaN(y)?0:y)*12+(isNaN(mo)?0:mo):null;
+ return{weight:isNaN(w)?null:w,ageMonths:age,sex:S.sex}}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),1800)}
+// patient
+function savePatient(){store.set("dc.patient",{sex:S.sex,w:S.w,y:S.y,mo:S.mo})}
+function renderPatient(){const p=patient();const u=C.usedWeight(p);
+ let a="";if(p.ageMonths!=null)a=C.arAge(p.ageMonths);
+ if(u.weight==null&&p.ageMonths==null){$("psum1").textContent="أدخل بيانات المريض";$("psum2").textContent="الوزن أو العمر"}
+ else{$("psum1").textContent=(u.weight!=null?fmt(u.weight)+" كجم"+(u.source==="estimated"?" (تقدير)":""):"وزن؟");$("psum2").textContent=(a?a+" · ":"")+(S.sex==="male"?"ذكر":"أنثى")}
+ $("sx-m").classList.toggle("on",S.sex==="male");$("sx-f").classList.toggle("on",S.sex==="female")}
+function onPatient(){savePatient();renderPatient();if(S.open)renderSheet();if(S.view==="list")renderList()}
+["w","y","mo"].forEach(id=>$(id).addEventListener("input",e=>{S[id]=e.target.value;onPatient()}));
+$("w").value=S.w;$("y").value=S.y;$("mo").value=S.mo;
+$("sx-m").onclick=()=>{S.sex="male";onPatient()};$("sx-f").onclick=()=>{S.sex="female";onPatient()};
+$("clr").onclick=()=>{S.w=S.y=S.mo="";$("w").value=$("y").value=$("mo").value="";onPatient()};
+$("pchip").onclick=()=>$("pform").classList.toggle("open");
+// search
+let st;$("q").addEventListener("input",e=>{S.q=e.target.value;$("qx").style.display=S.q?"block":"none";clearTimeout(st);st=setTimeout(renderSearch,120);if(S.view!=="search")go("search")});
+$("qx").onclick=()=>{$("q").value="";S.q="";$("qx").style.display="none";renderSearch();$("q").focus()};
+$("q").addEventListener("keydown",e=>{if(e.key==="Enter")$("q").blur()});
+$("filters").onclick=e=>{const b=e.target.closest(".fchip");if(!b)return;
+ if(b.dataset.c){S.cat=b.dataset.c;S.form="all"}else{S.form=S.form===b.dataset.f?"all":b.dataset.f}
+ document.querySelectorAll(".fchip").forEach(x=>x.classList.toggle("on",x.dataset.c?x.dataset.c===S.cat&&S.form==="all"||false:x.dataset.f===S.form));
+ if(S.form==="all"&&S.cat==="all")document.querySelector('[data-c="all"]').classList.add("on");
+ renderSearch()};
+const catAr={OTC:"بدون وصفة",RX:"وصفة",SUPP:"مكمل"};
+const formAr={LIQUID:"شراب/نقط",SOLID:"أقراص",SACHET:"أكياس",SUPPOSITORY:"لبوس",INJECTION:"حقن",TOPICAL:"موضعي",EYE:"عين",EAR:"أذن",NASAL:"أنف",INHALER:"بخاخ"};
+function itemHtml(m){return `<button class="item" data-code="${esc(m.code)}"><div class="t"><div class="n ltr">${esc(m.description)}</div><div class="s ltr">${esc(m.ingredient_display)} · ${esc(formAr[m.form]||m.form)}</div></div><span class="tag ${esc(m.a_level)}">${esc(catAr[m.a_level]||m.a_level)}</span></button>`}
+function renderSearch(){
+ const r=C.searchMedicines(S.q,S.cat,S.form,40);
+ $("meta").textContent=S.q?`${r.total} نتيجة${r.total>r.results.length?" (أول "+r.results.length+")":""}`:"ابدأ بكتابة اسم الدواء أو المادة الفعالة";
+ if(!S.q){const rec=store.get("dc.recent",[]).map(c=>byCode.get(c)).filter(Boolean);
+  $("results").innerHTML=rec.length?'<div class="meta">آخر ما بحثت عنه</div>'+rec.map(itemHtml).join(""):'<div class="empty"><div class="big">💊</div>اكتب اسم الدواء بالعربي أو الإنجليزي.<br>مثال: بنادول، paracetamol، أموكسيسيلين</div>';return}
+ $("results").innerHTML=r.results.length?r.results.map(itemHtml).join(""):'<div class="empty">لا توجد نتيجة مطابقة. لن يتم اختيار دواء تلقائيًا.</div>'+didYouMean(S.q)}
+function lev(a,b){const m=a.length,n=b.length;let p=[...Array(n+1).keys()];for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function didYouMean(q){const t=C.normalizeSearch(q).replace(/ /g,"");if(t.length<3)return"";const seen=new Map();for(const m of D.medicines){for(const nm of [m.brand,m.ingredient_display]){const k=C.normalizeSearch(nm||"").replace(/ /g,"");if(!k||seen.has(k))continue;const d=lev(t,k.slice(0,Math.max(t.length,3)+1));const d2=lev(t,k);const dd=Math.min(d,d2);if(dd<=2)seen.set(k,{nm,dd})}}
+ const top=[...seen.values()].sort((a,b)=>a.dd-b.dd).slice(0,5);if(!top.length)return"";
+ return '<div class="meta">هل تقصد؟ (اضغط للبحث)</div>'+top.map(x=>`<button class="link dym" data-q="${esc(x.nm)}" style="display:block;margin:6px 16px;font-size:16px">${esc(x.nm)}</button>`).join("")}
+document.addEventListener("click",e=>{const b=e.target.closest(".dym");if(b){S.q=b.dataset.q;$("q").value=S.q;renderSearch()}});
+$("results").onclick=e=>{const b=e.target.closest(".item");if(b)openSheet(b.dataset.code)};
+// sheet
+const ST={need_weight:["info","أدخل وزن المريض","أو أدخل العمر ليُقدَّر الوزن."],need_age:["info","أدخل عمر المريض","هذه الجرعة تُحدد حسب العمر."],need_conc:["info","تركيز العبوة غير محدد","أدخل التركيز بالملغ لكل مل أدناه."],age_limit:["danger","غير مناسب لهذا العمر","راجع الحد الأدنى للعمر أو اختر بديلًا."],weight_limit:["danger","الوزن أقل من الحد الأدنى","راجع الطبيب أو الصيدلي."],no_auto:["danger","دواء عالي الخطورة","لا تُحسب جرعته تلقائيًا. راجع البروتوكول والمختص."],no_rule:["info","لا توجد قاعدة جرعة لهذا الدواء","يمكنك إضافته للقائمة لفحص التداخلات فقط."],non_systemic:["info","شكل غير فموي","لا تُحسب جرعة جهازية لهذا الشكل."]};
+function openSheet(code){const m=byCode.get(code);if(!m)return;S.cur=m;S.open=true;
+ const rec=[code].concat(store.get("dc.recent",[]).filter(c=>c!==code)).slice(0,8);store.set("dc.recent",rec);
+ $("sheet").classList.add("open");history.pushState({s:1},"");renderSheet();$("sh-body").scrollTop=0}
+function closeSheet(){S.open=false;$("sheet").classList.remove("open");if(S.view==="search")renderSearch()}
+window.addEventListener("popstate",()=>{if(S.open)closeSheet()});
+$("sh-back").onclick=()=>{if(S.open){history.back()}};
+function renderSheet(){try{renderSheetInner()}catch(e){console.error(e);$("sh-body").innerHTML=`<div class="alert danger"><b>تعذر عرض هذا الدواء</b>حدث خطأ؛ لا تعتمد على أي جرعة معروضة. أبلغ المطوّر.</div>`}}
+function renderSheetInner(){const m=S.cur;if(!m)return;const r=C.calculate(m,patient(),S.ov[m.code]);
+ $("sh-title").textContent=m.brand||m.description;
+ let h=`<div class="card hd"><div class="n ltr">${esc(m.description)}</div><div class="ing ltr">${esc(m.ingredient_display)}</div><div class="ar">${esc((m.ingredients||[]).map(C.arName).join(" + "))}</div></div>`;
+ const usg=[];{const seen=new Set();for(const ing of (m.ingredients||[])){let u=(globalThis.__DOSAGE_USAGE__||{})[ing];if(!u){const rl=(D.doseRules[ing]||[])[0];u=rl&&rl.usage_ar}if(u&&!seen.has(u)){seen.add(u);const nm=C.arName(ing);usg.push((m.ingredients.length>1&&nm?`<b>${esc(nm)}:</b> `:"")+esc(u))}}}
+ if(usg.length)h+=`<div class="card"><div class="sec-h">الاستخدام</div>${usg.map(x=>`<div class="note">${x}</div>`).join("")}</div>`;
+ const pt0=patient(),noPt=pt0.weight==null&&pt0.ageMonths==null,liqNoPt=m.form==="LIQUID"&&noPt;const has=!liqNoPt&&r.dose!=null&&["ok","adult"].includes(r.status);
+ if(r.rule&&r.rule.added)h+=`<div class="alert added"><b>جرعة مضافة، تحتاج مراجعة</b>أُضيفت من ملصق FDA ولم يراجعها صيدلي بعد. لا تعتمد عليها قبل المراجعة.</div>`;
+ if(has){const vol=r.volumeText!=="—"?["الحجم",r.volumeText]:["الوحدات",r.unitsText];
+  h+=`<div class="card"><div class="big"><div><div class="k">الجرعة</div><div class="v ltr">${esc(r.doseText)}</div></div><div><div class="k">${vol[0]}</div><div class="v ltr">${esc(vol[1])}</div></div></div>
+  <div class="sub"><div><div class="k">التكرار</div><div class="v">${esc(r.frequencyAr||"—")}</div></div><div><div class="k">الحد اليومي</div><div class="v ltr">${esc(r.maxDaily!=null?fmt(r.maxDaily)+" "+r.unit:r.dailyText)}</div></div><div><div class="k">الوزن المستخدم</div><div class="v ltr">${r.weight!=null?fmt(r.weight)+" kg":"—"}${r.weightSource==="estimated"?" (تقدير)":""}</div></div><div><div class="k">الأساس</div><div class="v">${r.isAdult?"جرعة بالغ":"حسب الوزن/العمر"}</div></div></div></div>`;
+  if(r.cappedSingle||r.cappedDaily)h+=`<div class="alert warn"><b>طُبّق الحد الأقصى</b>الجرعة محدودة بالسقف الآمن.</div>`}
+ else if(liqNoPt){h+=`<div class="alert info"><b>أدخل عمر أو وزن المريض</b>هذا دواء سائل (شراب/قطرة) وجرعته تختلف بين الأطفال والبالغين، فلا تُعرض جرعة قبل تحديد المريض.</div>`}else{const s=ST[r.status]||["info","تنبيه",""];h+=`<div class="alert ${s[0]}"><b>${s[1]}</b>${s[2]}</div>`}
+ const showConc=r.rule&&!r.isCombination&&["ok","adult","need_conc","need_weight","need_age"].includes(r.status)&&m.form==="LIQUID";
+ if(showConc){const cv=S.ov[m.code]!=null?S.ov[m.code]:(r.concentration!=null?r.concentration:"");
+  const src={label:"من وصف العبوة",standard:"تركيز قياسي، تأكد من العبوة",inferred:"مستنتج، تأكد من العبوة",user:"أدخلته أنت",none:"غير محدد"}[S.ov[m.code]!=null?"user":r.concentrationSource]||"";
+  h+=`<div class="card"><div class="sec-h">تركيز العبوة <span style="font-weight:400;font-size:13px;color:var(--mut)">${src}</span></div><div class="conc"><input id="conc" type="number" inputmode="decimal" step="0.01" value="${esc(cv)}"><span class="ltr">${esc(r.unit)}/mL</span><button id="conc-ok">تطبيق</button></div></div>`}
+ // contraindicated
+ const hits=C.interactionsFor([m]);const bad=hits.filter(x=>["contraindicated","major"].includes(x.severity));
+ if(hits.length){const seen=new Map();for(const x of bad){const o=x.ingredients.find(i=>!(m.ingredients||[]).includes(i))||x.ingredients[0];if(!seen.has(o)||C.SEVERITY_RANK[x.severity]>C.SEVERITY_RANK[seen.get(o)])seen.set(o,x.severity)}
+  h+=`<div class="card"><div class="sec-h">ممنوع أو خطير مع هذا الدواء<button class="link" id="allddi">كل التداخلات (${hits.length})</button></div>`+(seen.size?`<div class="chips">${[...seen].map(([i,s])=>`<span class="chip ${s}">${esc(C.pretty(i))}</span>`).join("")}</div>`:'<div style="color:var(--mut);font-size:14px">لا يوجد ممنوع أو خطير مسجّل. اضغط كل التداخلات للمتوسط والبسيط.</div>')+`</div><div id="allbox"></div>`}
+ const msgs=[...new Set(r.messages||[])].filter(x=>!(r.rule&&r.rule.added&&x===r.rule.notes_ar));
+ if(msgs.length)h+=`<div class="card"><div class="sec-h">ملاحظات</div>${msgs.map(x=>`<div class="note">${esc(x)}</div>`).join("")}</div>`;
+ if(r.rule&&r.rule.added)h+=`<div class="card"><div class="sec-h">المصدر</div><div class="note ltr" style="word-break:break-all;font-size:12px">${esc(r.rule.source)}</div><div class="note">${esc(r.rule.notes_ar)}</div></div>`;
+ $("sh-body").innerHTML=h;
+ $("sh-add").disabled=false;$("sh-add").textContent=S.list.includes(m.code)?"موجود بالقائمة ✓":"إضافة للقائمة";
+ $("sh-copy").disabled=!has;
+ const cb=$("conc-ok");if(cb)cb.onclick=()=>{const v=parseFloat($("conc").value);if(v>0){S.ov[m.code]=v;store.set("dc.ov",S.ov);renderSheet()}else{delete S.ov[m.code];store.set("dc.ov",S.ov);renderSheet()}};
+ const ab=$("allddi");if(ab)ab.onclick=()=>{$("allbox").innerHTML=hits.map(hitHtml).join("");ab.style.display="none"}}
+function hitHtml(x){const pair=x.ingredients.map(i=>C.pretty(i)).join(" + ");return `<div class="hit ${x.severity}"><div class="tt">${esc(x.titleAr)} <span class="chip ${x.severity}" style="font-size:11px;padding:2px 7px">${esc(C.SEVERITY_LABELS[x.severity]||x.severity)}</span></div><div class="pair ltr">${esc(pair)}</div><p><b>الأثر:</b> ${esc(x.effectAr)}</p><p><b>الإجراء:</b> ${esc(x.managementAr)}</p></div>`}
+function planText(m,r){return [m.description,r.doseText,r.volumeText!=="—"?r.volumeText:(r.unitsText!=="—"?r.unitsText:""),r.frequencyAr].filter(Boolean).join(" - ")}
+$("sh-copy").onclick=()=>{const m=S.cur,r=C.calculate(m,patient(),S.ov[m.code]);copy(planText(m,r))};
+function copy(t){const done=()=>toast("تم النسخ");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,()=>fb(t));else fb(t);
+ function fb(t){const a=document.createElement("textarea");a.value=t;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy");done()}catch(e){toast("تعذر النسخ")}a.remove()}}
+$("sh-add").onclick=()=>{const m=S.cur;if(!S.list.includes(m.code)){S.list.push(m.code);store.set("dc.list",S.list);toast("أُضيف للقائمة");renderBadges();renderSheet()}else toast("موجود بالفعل")};
+// list
+function renderList(){const p=patient();const meds=S.list.map(c=>byCode.get(c));
+ if(!meds.length){$("sumb").innerHTML="";$("mylist").innerHTML='<div class="empty"><div class="big">📋</div>القائمة فارغة.<br>افتح دواءً واضغط «إضافة للقائمة».</div>';return}
+ const rep=C.check(meds);const n=rep.hits.length;const sev=rep.maxSeverity;
+ const cls=!n?"ok":(["contraindicated","major"].includes(sev)?"bad":"mid");
+ $("sumb").innerHTML=`<div class="sumb ${cls}">${!n?"لا توجد تداخلات بين أدوية القائمة":`${n} تداخل، أخطرها: ${esc(C.SEVERITY_LABELS[sev]||sev)}`}</div>`+(n?`<button class="btn" style="width:100%;margin-bottom:10px" id="toddi">عرض التداخلات</button>`:"");
+ $("mylist").innerHTML=meds.map(m=>{const r=C.calculate(m,p,S.ov[m.code]);const ok=r.dose!=null&&["ok","adult"].includes(r.status);
+  const parts=ok?[r.doseText,r.volumeText!=="—"?r.volumeText:(r.unitsText!=="—"?r.unitsText:""),r.frequencyAr].filter(Boolean):[(ST[r.status]?ST[r.status][1]:"—")];const line=parts.map(x=>"\u2068"+x+"\u2069").join(" · ");
+  return `<div class="lrow"><div class="t" data-code="${esc(m.code)}"><div class="n ltr">${esc(m.description)}</div><div class="d ${ok?"":"bad"}">${esc(line)}</div></div><button class="rm" data-rm="${esc(m.code)}" aria-label="حذف">×</button></div>`}).join("")+`<div style="display:flex;gap:8px"><button class="btn sec" style="flex:1" id="cpall">نسخ الخطة</button><button class="btn sec" style="flex:1" id="clrall">مسح الكل</button></div>`;
+ const t=$("toddi");if(t)t.onclick=()=>go("ddi");
+ $("cpall").onclick=()=>copy(meds.map(m=>planText(m,C.calculate(m,p,S.ov[m.code]))).join("\n"));
+ $("clrall").onclick=()=>{if($("clrall").dataset.s){S.list=[];store.set("dc.list",S.list);renderBadges();renderList()}else{$("clrall").dataset.s=1;$("clrall").textContent="اضغط للتأكيد";setTimeout(()=>{if($("clrall")){delete $("clrall").dataset.s;$("clrall").textContent="مسح الكل"}},2500)}}}
+$("mylist").onclick=e=>{const rm=e.target.closest("[data-rm]");if(rm){S.list=S.list.filter(c=>c!==rm.dataset.rm);store.set("dc.list",S.list);renderBadges();renderList();return}
+ const t=e.target.closest("[data-code]");if(t)openSheet(t.dataset.code)};
+function renderDdi(){const meds=S.list.map(c=>byCode.get(c));
+ if(meds.length<2){$("ddilist").innerHTML='<div class="empty"><div class="big">🛡️</div>أضف دوائين أو أكثر إلى القائمة لفحص التداخلات بينها.<br>ولدواء واحد: افتحه واضغط «كل التداخلات».</div>';return}
+ const rep=C.check(meds);$("ddilist").innerHTML=rep.hits.length?rep.hits.map(hitHtml).join(""):'<div class="sumb ok">لا توجد تداخلات مسجّلة بين أدوية القائمة.</div>'}
+function renderBadges(){const n=S.list.length;$("b-list").hidden=!n;$("b-list").textContent=n;
+ let k=0;if(n>1){const rep=C.check(S.list.map(c=>byCode.get(c)));k=rep.hits.length}$("b-ddi").hidden=!k;$("b-ddi").textContent=k}
+function go(v){S.view=v;["search","list","ddi"].forEach(x=>{$("v-"+x).classList.toggle("on",x===v);$("n-"+x).classList.toggle("on",x===v)});
+ if(v==="search")renderSearch();if(v==="list")renderList();if(v==="ddi")renderDdi();$("main").scrollTop=0}
+$("n-search").onclick=()=>go("search");$("n-list").onclick=()=>go("list");$("n-ddi").onclick=()=>go("ddi");
+// barcode scanner
+const BC=globalThis.__DOSAGE_BARCODES__||{};let qr=null;
+function stopScan(){if(qr){try{qr.stop().then(()=>{try{qr.clear()}catch(e){}}).catch(()=>{})}catch(e){}}$("scanner").classList.remove("open")}
+function onScan(txt){const raw=String(txt||"").replace(/[^0-9A-Za-z]/g,"");const norm=raw.replace(/^0+(?=[0-9])/,"");const hit=BC[raw]||BC[norm];stopScan();
+ if(hit&&byCode.has(hit)){openSheet(hit);return}
+ toast(raw?("باركود غير مسجل بعد: "+raw):"تعذرت قراءة الباركود")}
+$("scanbtn").onclick=async()=>{
+ if(typeof Html5Qrcode==="undefined"){toast("ماسح الباركود غير متوفر");return}
+ $("scanner").classList.add("open");$("sc-msg").textContent="وجّه الكاميرا نحو الباركود";
+ try{
+  if(!qr)qr=new Html5Qrcode("sc-view");
+  const fmts=[Html5QrcodeSupportedFormats.EAN_13,Html5QrcodeSupportedFormats.EAN_8,Html5QrcodeSupportedFormats.UPC_A,Html5QrcodeSupportedFormats.UPC_E,Html5QrcodeSupportedFormats.CODE_128,Html5QrcodeSupportedFormats.CODE_39,Html5QrcodeSupportedFormats.QR_CODE,Html5QrcodeSupportedFormats.DATA_MATRIX];
+  await qr.start({facingMode:"environment"},{fps:10,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*0.75);return{width:s,height:Math.floor(s*0.55)}},formatsToSupport:fmts},t=>onScan(t),()=>{});
+ }catch(e){$("sc-msg").textContent="تعذر فتح الكاميرا. اسمح بالوصول للكاميرا ثم أعد المحاولة."}
+};
+$("sc-close").onclick=stopScan;
+renderPatient();renderSearch();renderBadges();
+if(!(S.w||S.y||S.mo))$("pform").classList.add("open");
+})();
+</script>
+</body>
+</html>
