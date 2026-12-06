@@ -20,6 +20,7 @@
   // DDInter-derived pair table (optional file ddi_data.js)
   const DDI = root.__DDI__ || null;
   const DDI_SEV = { 4: "major", 3: "moderate", 2: "minor" };
+  const DDI_WHY = root.__DDI_WHY__ || null;
   const DDI_MAP = new Map();
   const DDI_NAMES = new Set();
   const DDI_PARTNERS = new Map();
@@ -46,10 +47,16 @@
     const severity = DDI_SEV[sev];
     const t = DDI_TEXT[severity];
     const ingredients = [x, y].sort();
+    let why = "";
+    if (DDI_WHY && DDI) {
+      const a = DDI.names.indexOf(x), b = DDI.names.indexOf(y);
+      const cat = DDI_WHY.pairs[Math.min(a, b) + "," + Math.max(a, b)];
+      if (cat !== undefined) why = DDI_WHY.cats[cat];
+    }
     return {
       severity,
       titleAr: "تداخل دوائي مسجّل (DDInter) - تحتاج مراجعة",
-      mechanismAr: "",
+      mechanismAr: why,
       effectAr: t[0],
       managementAr: t[1] + " التفاصيل في مرجع مثل Lexicomp أو Medscape.",
       ingredients,
