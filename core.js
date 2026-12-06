@@ -16,6 +16,60 @@
   const SEVERITY_LABELS = DATA.severityLabels;
   const SYSTEMIC = new Set(DATA.systemicForms);
   const EXCLUDED_FROM_DDI = new Set(["TOPICAL", "EYE", "EAR", "NASAL"]);
+
+  // DDInter-derived pair table (optional file ddi_data.js)
+  const DDI = root.__DDI__ || null;
+  const DDI_SEV = { 4: "major", 3: "moderate", 2: "minor" };
+  const DDI_MAP = new Map();
+  const DDI_NAMES = new Set();
+  const DDI_PARTNERS = new Map();
+  if (DDI) {
+    for (const [i, j, sev] of DDI.pairs) {
+      const x = DDI.names[i];
+      const y = DDI.names[j];
+      DDI_MAP.set([x, y].sort().join("\u0000"), sev);
+      DDI_NAMES.add(x);
+      DDI_NAMES.add(y);
+      if (!DDI_PARTNERS.has(x)) DDI_PARTNERS.set(x, []);
+      if (!DDI_PARTNERS.has(y)) DDI_PARTNERS.set(y, []);
+      DDI_PARTNERS.get(x).push([y, sev]);
+      DDI_PARTNERS.get(y).push([x, sev]);
+    }
+    for (const n of DDI.names) DDI_NAMES.add(n);
+  }
+  const DDI_TEXT = {
+    major: ["تداخل خطير مسجّل في المراجع.", "تجنّب الجمع ما أمكن، أو راجع الطبيب أو الصيدلي وراقب المريض عن قرب."],
+    moderate: ["تداخل متوسط مسجّل في المراجع.", "قد يلزم تعديل الجرعة أو المتابعة. راجع الصيدلي أو الطبيب."],
+    minor: ["تداخل بسيط مسجّل في المراجع.", "الأثر محدود غالبًا. تابع الأعراض."],
+  };
+  function ddiHit(x, y, sev, medsByIngredient) {
+    const severity = DDI_SEV[sev];
+    const t = DDI_TEXT[severity];
+    const ingredients = [x, y].sort();
+    return {
+      severity,
+      titleAr: "تداخل دوائي مسجّل (DDInter) - تحتاج مراجعة",
+      mechanismAr: "",
+      effectAr: t[0],
+      managementAr: t[1] + " التفاصيل في مرجع مثل Lexicomp أو Medscape.",
+      ingredients,
+      products: medsByIngredient ? productsFor(medsByIngredient, ingredients) : {},
+      kind: medsByIngredient ? "pair" : "reference",
+      source: "DDInter 2.0",
+    };
+  }
+  // ingredients that have at least one rule or DDInter entry
+  const RULE_COVERED = new Set();
+  for (const rule of INTERACTION_RULES) {
+    for (const tok of [rule.a, rule.b]) {
+      if (String(tok).startsWith("@")) {
+        for (const m of CLASS[tok] || []) RULE_COVERED.add(m);
+      } else RULE_COVERED.add(tok);
+    }
+  }
+  function isCovered(ingredient) {
+    return RULE_COVERED.has(ingredient) || DDI_NAMES.has(ingredient);
+  }
   const COMBO_KEYS = new Set(DATA.combinationKeys);
   const AMOX_LABEL_CONC = DATA.amoxLabelConc;
   const AMOX_PER_5ML = DATA.amoxPer5ml;
@@ -780,6 +834,18 @@
       }
     }
 
+    if (DDI) {
+      const list = [...present].sort();
+      for (let i = 0; i < list.length; i += 1) {
+        for (let j = i + 1; j < list.length; j += 1) {
+          const key = [list[i], list[j]].sort().join("\u0000");
+          const sev = DDI_MAP.get(key);
+          if (!sev || pairHits.has(key)) continue;
+          pairHits.set(key, { ...ddiHit(list[i], list[j], sev, medsByIngredient), _x: list[i], _y: list[j] });
+        }
+      }
+    }
+    report.uncovered = [...present].filter((x) => !isCovered(x)).sort();
     report.hits.push(...pairHits.values());
 
     const nsaids = new Set([...(CLASS["@NSAID"] || [])].filter((x) => present.has(x)));
@@ -918,6 +984,14 @@
       }
     }
 
+    for (const f of focus) {
+      for (const [other, sev] of DDI_PARTNERS.get(f) || []) {
+        const key = [f, other].sort().join("\u0000");
+        if (other === f || hits.has(key)) continue;
+        hits.set(key, ddiHit(f, other, sev, null));
+      }
+    }
+
     return [...hits.values()].sort((a, b) => {
       const rank = (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0);
       return rank || a.titleAr.localeCompare(b.titleAr, "ar");
@@ -1023,6 +1097,8 @@
     check,
     interactionsFor,
     dangerousInteractionsFor,
+    isCovered,
+    DDI_META: DDI ? { source: DDI.source, pairs: DDI.pairs.length, ingredients: DDI.names.length } : null,
     searchMedicines,
     medicineStrengthIn,
   };
