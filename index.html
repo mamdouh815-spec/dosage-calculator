@@ -173,6 +173,7 @@ nav button.on{color:var(--pri);font-weight:600}
 <script src="batch1_audit.js"></script>
 <script src="batch2_doses.js"></script>
 <script src="sources_audit.js"></script>
+<script src="ddi_data.js"></script>
 <script src="core.js"></script>
 <script>
 (function(){
@@ -255,7 +256,7 @@ function renderSheetInner(){const m=S.cur;if(!m)return;const r=C.calculate(m,pat
  // contraindicated
  const hits=C.interactionsFor([m]);const bad=hits.filter(x=>["contraindicated","major"].includes(x.severity));
  if(hits.length){const seen=new Map();for(const x of bad){const o=x.ingredients.find(i=>!(m.ingredients||[]).includes(i))||x.ingredients[0];if(!seen.has(o)||C.SEVERITY_RANK[x.severity]>C.SEVERITY_RANK[seen.get(o)])seen.set(o,x.severity)}
-  h+=`<div class="card"><div class="sec-h">ممنوع أو خطير مع هذا الدواء<button class="link" id="allddi">كل التداخلات (${hits.length})</button></div>`+(seen.size?`<div class="chips">${[...seen].map(([i,s])=>`<span class="chip ${s}">${esc(C.pretty(i))}</span>`).join("")}</div>`:'<div style="color:var(--mut);font-size:14px">لا يوجد ممنوع أو خطير مسجّل. اضغط كل التداخلات للمتوسط والبسيط.</div>')+`</div><div id="allbox"></div>`}
+  h+=`<div class="card"><div class="sec-h">ممنوع أو خطير مع هذا الدواء<button class="link" id="allddi">كل التداخلات (${hits.length})</button></div>`+(seen.size?`<div class="chips">${[...seen].map(([i,s])=>`<span class="chip ${s}">${esc(C.pretty(i))}</span>`).join("")}</div>`:'<div style="color:var(--mut);font-size:14px">لا يوجد ممنوع أو خطير مسجّل في قاعدة التطبيق (القاعدة غير شاملة، راجع مرجعًا). اضغط كل التداخلات للمتوسط والبسيط.</div>')+`</div><div id="allbox"></div>`}
  const msgs=[...new Set(r.messages||[])].filter(x=>!(r.rule&&r.rule.added&&x===r.rule.notes_ar));
  if(msgs.length)h+=`<div class="card"><div class="sec-h">ملاحظات</div>${msgs.map(x=>`<div class="note">${esc(x)}</div>`).join("")}</div>`;
  if(r.rule&&r.rule.src_urls&&has)h+=`<div class="card"><div class="sec-h">المصدر</div>${r.rule.src_urls.map(u=>`<div class="note ltr" style="word-break:break-all;font-size:12px">${esc(u)}</div>`).join("")}</div>`;
@@ -265,6 +266,7 @@ function renderSheetInner(){const m=S.cur;if(!m)return;const r=C.calculate(m,pat
  $("sh-copy").disabled=!has;
  const cb=$("conc-ok");if(cb)cb.onclick=()=>{const v=parseFloat($("conc").value);if(v>0){S.ov[m.code]=v;store.set("dc.ov",S.ov);renderSheet()}else{delete S.ov[m.code];store.set("dc.ov",S.ov);renderSheet()}};
  const ab=$("allddi");if(ab)ab.onclick=()=>{$("allbox").innerHTML=hits.map(hitHtml).join("");ab.style.display="none"}}
+function covHtml(rep){const u=rep.uncovered||[];return u.length?`<div class="sumb mid" style="font-weight:500;font-size:13px">لا توجد بيانات تداخل لهذه المواد، فلم تُفحص: <span class="ltr">${u.map(i=>esc(C.pretty(i))).join("، ")}</span></div>`:""}
 function hitHtml(x){const pair=x.ingredients.map(i=>C.pretty(i)).join(" + ");return `<div class="hit ${x.severity}"><div class="tt">${esc(x.titleAr)} <span class="chip ${x.severity}" style="font-size:11px;padding:2px 7px">${esc(C.SEVERITY_LABELS[x.severity]||x.severity)}</span></div><div class="pair ltr">${esc(pair)}</div><p><b>الأثر:</b> ${esc(x.effectAr)}</p><p><b>الإجراء:</b> ${esc(x.managementAr)}</p></div>`}
 function planText(m,r){return [m.description,r.doseText,r.volumeText!=="—"?r.volumeText:(r.unitsText!=="—"?r.unitsText:""),r.frequencyAr].filter(Boolean).join(" - ")}
 $("sh-copy").onclick=()=>{const m=S.cur,r=C.calculate(m,patient(),S.ov[m.code]);copy(planText(m,r))};
@@ -276,7 +278,7 @@ function renderList(){const p=patient();const meds=S.list.map(c=>byCode.get(c));
  if(!meds.length){$("sumb").innerHTML="";$("mylist").innerHTML='<div class="empty"><div class="big">📋</div>القائمة فارغة.<br>افتح دواءً واضغط «إضافة للقائمة».</div>';return}
  const rep=C.check(meds);const n=rep.hits.length;const sev=rep.maxSeverity;
  const cls=!n?"ok":(["contraindicated","major"].includes(sev)?"bad":"mid");
- $("sumb").innerHTML=`<div class="sumb ${cls}">${!n?"لا توجد تداخلات بين أدوية القائمة":`${n} تداخل، أخطرها: ${esc(C.SEVERITY_LABELS[sev]||sev)}`}</div>`+(n?`<button class="btn" style="width:100%;margin-bottom:10px" id="toddi">عرض التداخلات</button>`:"");
+ $("sumb").innerHTML=`<div class="sumb ${cls}">${!n?"لا توجد تداخلات مسجّلة في قاعدة التطبيق بين أدوية القائمة. هذا لا يعني أنها آمنة معًا، راجع مرجعًا":`${n} تداخل، أخطرها: ${esc(C.SEVERITY_LABELS[sev]||sev)}`}</div>`+(n?`<button class="btn" style="width:100%;margin-bottom:10px" id="toddi">عرض التداخلات</button>`:"")+covHtml(rep);
  $("mylist").innerHTML=meds.map(m=>{const r=C.calculate(m,p,S.ov[m.code]);const ok=r.dose!=null&&["ok","adult"].includes(r.status);
   const parts=ok?[r.doseText,r.volumeText!=="—"?r.volumeText:(r.unitsText!=="—"?r.unitsText:""),r.frequencyAr].filter(Boolean):[(ST[r.status]?ST[r.status][1]:"—")];const line=parts.map(x=>"\u2068"+x+"\u2069").join(" · ");
   return `<div class="lrow"><div class="t" data-code="${esc(m.code)}"><div class="n ltr">${esc(m.description)}</div><div class="d ${ok?"":"bad"}">${esc(line)}</div></div><button class="rm" data-rm="${esc(m.code)}" aria-label="حذف">×</button></div>`}).join("")+`<div style="display:flex;gap:8px"><button class="btn sec" style="flex:1" id="cpall">نسخ الخطة</button><button class="btn sec" style="flex:1" id="clrall">مسح الكل</button></div>`;
@@ -287,7 +289,7 @@ $("mylist").onclick=e=>{const rm=e.target.closest("[data-rm]");if(rm){S.list=S.l
  const t=e.target.closest("[data-code]");if(t)openSheet(t.dataset.code)};
 function renderDdi(){const meds=S.list.map(c=>byCode.get(c));
  if(meds.length<2){$("ddilist").innerHTML='<div class="empty"><div class="big">🛡️</div>أضف دوائين أو أكثر إلى القائمة لفحص التداخلات بينها.<br>ولدواء واحد: افتحه واضغط «كل التداخلات».</div>';return}
- const rep=C.check(meds);$("ddilist").innerHTML=rep.hits.length?rep.hits.map(hitHtml).join(""):'<div class="sumb ok">لا توجد تداخلات مسجّلة بين أدوية القائمة.</div>'}
+ const rep=C.check(meds);$("ddilist").innerHTML=(rep.hits.length?rep.hits.map(hitHtml).join(""):'<div class="sumb ok">لا توجد تداخلات مسجّلة في قاعدة التطبيق بين أدوية القائمة. هذا لا يعني أنها آمنة معًا، القاعدة غير شاملة، راجع مرجعًا.</div>')+covHtml(rep)+'<div style="color:var(--mut);font-size:12px;margin:10px 2px">مصدر بيانات التداخلات الإضافية: DDInter 2.0 (ddinter.scbdd.com)، رخصة CC BY-NC-SA 4.0، للاستخدام غير التجاري. مأخوذة مع تعديل أسماء المواد. تحتاج مراجعة مختص.</div>'}
 function renderBadges(){const n=S.list.length;$("b-list").hidden=!n;$("b-list").textContent=n;
  let k=0;if(n>1){const rep=C.check(S.list.map(c=>byCode.get(c)));k=rep.hits.length}$("b-ddi").hidden=!k;$("b-ddi").textContent=k}
 function go(v){S.view=v;["search","list","ddi"].forEach(x=>{$("v-"+x).classList.toggle("on",x===v);$("n-"+x).classList.toggle("on",x===v)});
